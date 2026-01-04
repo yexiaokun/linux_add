@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Linux 填空题复习助手</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        input:disabled { color: #1e293b; opacity: 1; -webkit-text-fill-color: #1e293b; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 pb-20">
+
+    <!-- Header -->
+    <header class="sticky top-0 z-10 bg-emerald-600 text-white shadow-md p-4">
+        <div class="max-w-md mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold">Linux 填空练习</h1>
+            <div id="progress-text" class="bg-emerald-700 px-3 py-1 rounded-full text-sm">1 / 60</div>
+        </div>
+    </header>
+
+    <main class="max-w-md mx-auto p-4 space-y-4">
+        
+        <!-- 跳转功能 -->
+        <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-200 flex gap-2 items-center">
+            <span class="text-sm text-slate-500 flex-shrink-0">跳转至:</span>
+            <input type="number" id="jump-input" min="1" max="60" placeholder="1-60" 
+                   class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <button onclick="jumpToQuestion()" class="bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium active:scale-95 transition-all">跳转</button>
+        </div>
+
+        <!-- 题目卡片 -->
+        <div id="question-card" class="bg-white rounded-2xl shadow-lg p-6 border border-slate-100 min-h-[400px] flex flex-col">
+            <div class="flex items-start gap-3 mb-6">
+                <span id="question-id" class="bg-emerald-100 text-emerald-700 font-bold px-2 py-1 rounded text-sm mt-1">Q1</span>
+                <h2 id="question-text" class="text-lg font-medium leading-relaxed">加载中...</h2>
+            </div>
+
+            <!-- 输入区域 -->
+            <div class="space-y-4 flex-grow">
+                <div class="relative">
+                    <label class="text-xs text-slate-400 mb-1 block">在此输入答案：</label>
+                    <input type="text" id="user-answer" autocomplete="off"
+                           class="w-full p-4 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-lg transition-all"
+                           placeholder="输入完成后点击检查">
+                </div>
+                <button id="check-btn" onclick="checkAnswer()" 
+                        class="w-full py-4 bg-emerald-600 text-white font-bold rounded-xl shadow-md hover:bg-emerald-700 active:scale-95 transition-all">
+                    检查答案
+                </button>
+            </div>
+
+            <!-- 反馈区域 -->
+            <div id="feedback-area" class="mt-6 p-4 rounded-xl hidden fade-in">
+                <div id="result-status" class="font-bold mb-2 text-lg"></div>
+                
+                <div class="space-y-3 pt-3 border-t border-slate-200">
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 uppercase">正确答案</span>
+                        <p id="correct-answer" class="text-emerald-700 font-mono font-bold"></p>
+                    </div>
+                    <div>
+                        <span class="text-xs font-bold text-slate-400 uppercase">知识点讲解</span>
+                        <p id="explanation-text" class="text-slate-600 text-sm leading-relaxed mt-1"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 导航按钮 -->
+        <div class="grid grid-cols-2 gap-4">
+            <button id="prev-btn" onclick="prevQuestion()" class="flex items-center justify-center gap-2 py-4 bg-white rounded-xl border border-slate-200 shadow-sm disabled:opacity-50 active:scale-95 transition-all text-slate-600 font-medium">
+                上一题
+            </button>
+            <button id="next-btn" onclick="nextQuestion()" class="flex items-center justify-center gap-2 py-4 bg-emerald-600 text-white rounded-xl shadow-md active:scale-95 transition-all disabled:opacity-50 font-medium">
+                下一题
+            </button>
+        </div>
+        
+        <!-- 进度条 -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+            <div class="flex justify-between text-xs text-slate-500 mb-2 font-medium">
+                <span>章节进度</span>
+                <span id="progress-percent">0%</span>
+            </div>
+            <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div id="progress-bar" class="h-full bg-emerald-500 transition-all duration-300 ease-out" style="width: 0%"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const questionsData = [
+            { id: 1, q: "完整的计算机系统由 ___ 和硬件两大部分组成。", ans: "软件", explain: "计算机系统由硬件系统和软件系统组成。硬件是物质基础，软件是灵魂。" },
+            { id: 2, q: "假设当前目录中有 file2.txt，想要查找内容中包含 yes 字符串的所有行，可以使用 ___ 命令。", ans: "grep yes file2.txt", explain: "grep (Global Regular Expression Print) 是强大的文本搜索工具。" },
+            { id: 3, q: "假设当前目录有一个文件 my.txt，使用 ___ 命令可以为 my.txt 创建一个硬链接 mylnk。", ans: "ln my.txt mylnk", explain: "ln 命令默认创建硬链接。硬链接不能跨文件系统，且不能对目录创建。" },
+            { id: 4, q: "Linux 中，专门用于查看所有 shell 内置命令帮助的命令是 ___ 。", ans: "help", explain: "help 用于内置命令，man 用于外部命令，info 提供更详尽的文档。" },
+            { id: 5, q: "在 vi 编辑器命令方式下，想要保存并退出编辑，可以使用 ___ 命令。", ans: "ZZ", explain: "大写 ZZ 是命令模式下保存退出的快捷键，等同于 :wq。" },
+            { id: 6, q: "在 vi 编辑器命令方式下，想要删除光标所在位置起的 10 行文字，可以使用 ___ 命令。", ans: "10dd", explain: "dd 删除单行，n dd 删除从当前行开始的 n 行。" },
+            { id: 7, q: "在 shell 编程中，如果需要用户输入内容，可以使用 ___ 命令从键盘上读取数据。", ans: "read", explain: "read 命令从标准输入读取一行，并赋值给变量。" },
+            { id: 8, q: "主引导记录的英文缩写是 ___ 。", ans: "MBR", explain: "MBR (Master Boot Record) 位于磁盘的 0 磁道 0 柱面 1 扇区。" },
+            { id: 9, q: "Linux 超级用户的默认主目录位于 ___ 。", ans: "/root", explain: "超级用户 root 的家目录在根目录下的 /root，普通用户在 /home/下。" },
+            { id: 10, q: "如果需要给其他用户授予一部分超级用户的权限，可以使用 ___ 命令。", ans: "sudo", explain: "sudo (superuser do) 允许授权用户以 root 权限执行命令。" },
+            { id: 11, q: "想要在当前目录创建两个空文件 a1 和 a2，可以使用 ___ 命令。", ans: "touch a1 a2", explain: "touch 用于创建空文件或更新文件的时间戳。" },
+            { id: 12, q: "完整的计算机系统由硬件和 ___ 两大部分组成。", ans: "软件", explain: "同 Q1。硬件+软件=完整系统。" },
+            { id: 13, q: "假设有一个普通用户 stu，默认情况下该用户的主目录绝对路径是 ___ 。", ans: "/home/stu", explain: "普通用户主目录通常遵循 /home/用户名 结构。" },
+            { id: 14, q: "在 vi 编辑器命令方式下，想要在当前行上方插入空行，可以按下 ___ 。", ans: "O", explain: "大写 O 在上方插入，小写 o 在当前行下方插入。" },
+            { id: 15, q: "shell 中 $? 的值如果为 0，表示上一条命令执行 ___ 。", ans: "成功", explain: "$? 存储最后一条命令的退出状态。0 表示成功，非 0 表示有误。" },
+            { id: 16, q: "假设设备路径为 /dev/sdb，可以使用 ___ 命令对该磁盘进行分区。", ans: "fdisk /dev/sdb", explain: "fdisk 是 Linux 下常用的磁盘分区工具。" },
+            { id: 17, q: "Linux 中，专门用于存放二进制可执行程序的目录是 ___ 。", ans: "/bin", explain: "/bin 存放基本的用户命令；/sbin 存放系统管理命令。" },
+            { id: 18, q: "Linux 系统安全三要素分别是 ___ 安全管理、普通用户安全管理和超级用户安全管理。", ans: "物理", explain: "物理安全指对计算机硬件、网络线路等实体的保护。" },
+            { id: 19, q: "在不注销账号的情况下，以另一用户身份登录系统，可以使用 ___ 命令。", ans: "su", explain: "su (Switch User) 用于切换用户身份。" },
+            { id: 20, q: "检查系统和 IP 为 192.168.1.2 的设备之间的网络连通性，可以使用 ___ 命令。", ans: "ping 192.168.1.2", explain: "ping 命令利用 ICMP 协议测试网络连通性。" },
+            { id: 21, q: "软件通常可以分为 ___ 、应用软件和支撑软件三大类。", ans: "系统软件", explain: "操作系统属于最核心的系统软件。" },
+            { id: 22, q: "用 vi 将全文“yes”替换为“no”，底行模式应输入 ___ 。", ans: ":s/yes/no/g", explain: "注意：如果是全文本替换，通常使用 :%s/yes/no/g，题干给出的局部替换参考答案为 :s/yes/no/g。" },
+            { id: 23, q: "Linux 中，创建空文件的命令是 ___ 。", ans: "touch", explain: "touch 是创建空文件最快捷的方式。" },
+            { id: 24, q: "硬链接文件和被链接的文件必须位于 ___ 文件系统中。", ans: "同一个", explain: "硬链接基于 inode 节点，因此不能跨分区/文件系统。" },
+            { id: 25, q: "Linux 中，可以使用 ___ 命令显示命令历史表中的命令。", ans: "history", explain: "history 命令会读取 ~/.bash_history 文件内容。" },
+            { id: 26, q: "shell 循环语句：for、until 和 ___ 。", ans: "while", explain: "while 循环在条件成立时执行，until 循环在条件不成立时执行。" },
+            { id: 27, q: "Linux 存放用户账号密码信息和密码有效信息的文件是 ___ 。", ans: "shadow", explain: "/etc/shadow 只有 root 可读，保障了密码哈希的安全。" },
+            { id: 28, q: "Linux 中常用的备份策略有完全备份、 ___ 和更新备份。", ans: "增量备份", explain: "增量备份只备份自上次备份（无论哪种）以来变化的数据。" },
+            { id: 29, q: "Linux 安全三要素：物理安全管理、 ___ 安全管理和超级用户安全管理。", ans: "普通用户", explain: "针对非 root 用户的权限分配和审计。" },
+            { id: 30, q: "如果想要显示网络接口 eth0 的情况，可以使用 ___ 命令。", ans: "ifconfig eth0", explain: "ifconfig 是经典的网卡查看工具，现代 Linux 也常用 ip addr。" },
+            { id: 31, q: "Linux 系统有两种版本，分别是 ___ 和发行版本。", ans: "核心", explain: "Kernel (内核) 版本和 Distribution (发行) 版本（如 Ubuntu）。" },
+            { id: 32, q: "显示或设置系统的日期和时间，可以使用 ___ 命令。", ans: "date", explain: "date 命令用于操作系统时钟。" },
+            { id: 33, q: "显示 file.txt 文本文件头部 5 行内容可以使用 ___ 命令。", ans: "head -5 file.txt", explain: "head 用于查看文件开头，默认 10 行。" },
+            { id: 34, q: "Linux 中，可以对文本文件的各行进行排序的命令是 ___ 。", ans: "sort", explain: "sort 命令默认按字母序排序，-n 参数按数值序。" },
+            { id: 35, q: "将当前目录改到用户的主目录，可以使用 ___ 命令。", ans: "cd", explain: "cd ~ 或只输入 cd 都会跳回主目录。" },
+            { id: 36, q: "为 read.txt 创建一个软链接 readlnk，可以使用 ___ 命令。", ans: "ln -s read.txt readlnk", explain: "-s 创建符号链接 (Soft Link)，可跨文件系统。" },
+            { id: 37, q: "用 vi 撤销上一步操作，在命令方式下输入 ___ 。", ans: "u", explain: "u (undo) 撤销，Ctrl+r 恢复重做。" },
+            { id: 38, q: "想要在屏幕上打印出变量 hello 的内容，可以使用 ___ 命令。", ans: "echo $hello", explain: "引用变量时必须在变量名前加 $ 符号。" },
+            { id: 39, q: "如果想要显示所有当前活动的网络接口情况，可以使用 ___ 命令。", ans: "ifconfig", explain: "不带参数的 ifconfig 显示已激活的网卡。" },
+            { id: 40, q: "在 Linux 中，如果想要对磁盘文件系统进行检查，可以使用 ___ 命令。", ans: "fsck", explain: "fsck (File System Consistency Check) 检查并修复文件系统。" },
+            { id: 41, q: "X Window 的体系结构包括客户-服务器模型和 ___ 两部分。", ans: "X 协议", explain: "X 协议是客户端和服务器端通信的语言。" },
+            { id: 42, q: "Linux 系统有两种版本，分别是核心版本和 ___ 版本。", ans: "发行", explain: "同 Q31。" },
+            { id: 43, q: "想要在屏幕上分屏显示文件内容可以使用 ___ 命令。", ans: "more", explain: "more 分屏查看，空格翻页；less 功能更强，支持回翻。" },
+            { id: 44, q: "Linux 系统中，实现删除一个空的目录功能的命令是 ___ 。", ans: "rmdir", explain: "rmdir 只能删空目录。非空目录需用 rm -r。" },
+            { id: 45, q: "假设用户是 user，该用户为其主目录下的 run.sh 添加可执行权限，可以使用 ___ 命令。", ans: "chmod u+x run.sh", explain: "u 代表 user (主)，+x 代表增加执行权限。" },
+            { id: 46, q: "Bash 命令行输入时，按下 ___ 键可以尝试自动补全名称。", ans: "Tab", explain: "Tab 补全是 Linux 高效操作的核心习惯。" },
+            { id: 47, q: "shell 中有三种循环语句，分别是 ___ 、until 和 while。", ans: "for", explain: "for 循环常用于遍历已知的列表。" },
+            { id: 48, q: "Linux 中终止一个进程可以使用 ___ 命令。", ans: "kill", explain: "kill 发送信号。kill -9 是强制杀死。" },
+            { id: 49, q: "想要将 /dev/sdb1 安装到 /mnt/b1 目录上，可以使用 ___ 命令。", ans: "mount /dev/sdb1 /mnt/b1", explain: "mount 将设备关联到挂载点。" },
+            { id: 50, q: "专门用于存放系统动态链接库文件的目录是 ___ 。", ans: "/lib", explain: "/lib 目录下存放程序运行必需的库文件。" },
+            { id: 51, q: "Linux 提供了四类接口： ___ 、图形用户接口、菜单和程序接口。", ans: "命令行接口", explain: "CLI (Command Line Interface) 是专业人士的首选。" },
+            { id: 52, q: "Linux 可以通过硬盘、光盘、虚拟机和 ___ 方式等安装。", ans: "网络", explain: "如 PXE 或 HTTP 网络安装方式。" },
+            { id: 53, q: "统计 /etc/passwd 内容的行数，可以使用 ___ 命令。", ans: "wc -l /etc/passwd", explain: "wc (Word Count) 的 -l 选项统计行数。" },
+            { id: 54, q: "在用户主目录下创建空文件 a.txt，可以使用 ___ 命令。", ans: "touch a.txt", explain: "touch 简单高效。" },
+            { id: 55, q: "想获得关于 ls 命令的联机帮助手册，可以输入命令 ___ 。", ans: "man ls", explain: "man (manual) 是 Linux 的百科全书。" },
+            { id: 56, q: "为所有用户添加可执行权限，可以使用 ___ 命令。", ans: "chmod +x run.sh", explain: "等同于 chmod a+x run.sh。" },
+            { id: 57, q: "打印数组 stu 的第 3 个元素可以使用 ___ 命令。", ans: "echo ${stu[2]}", explain: "数组下标从 0 开始计数，第 3 个是 [2]。" },
+            { id: 58, q: "MBR 的中文翻译是 ___ 。", ans: "主引导记录", explain: "硬盘分区表的第一个扇区。" },
+            { id: 59, q: "强行终止进程号为 4390 的进程可以使用 ___ 命令。", ans: "kill -9 4390", explain: "-9 代表 SIGKILL 信号，无法被阻塞或忽略。" },
+            { id: 60, q: "将被安装在 /mnt/b2 的文件系统卸载，可以使用 ___ 命令。", ans: "umount /mnt/b2", explain: "注意拼写是 umount 而不是 unmount。" }
+        ];
+
+        let currentIndex = 0;
+        let isChecked = false;
+
+        const qIdEl = document.getElementById('question-id');
+        const qTextEl = document.getElementById('question-text');
+        const userAnswInput = document.getElementById('user-answer');
+        const feedbackArea = document.getElementById('feedback-area');
+        const resultStatus = document.getElementById('result-status');
+        const correctAnswText = document.getElementById('correct-answer');
+        const explanationText = document.getElementById('explanation-text');
+        const progressText = document.getElementById('progress-text');
+        const progressPercent = document.getElementById('progress-percent');
+        const progressBar = document.getElementById('progress-bar');
+        const jumpInput = document.getElementById('jump-input');
+        const checkBtn = document.getElementById('check-btn');
+
+        function renderQuestion() {
+            const currentQ = questionsData[currentIndex];
+            isChecked = false;
+            
+            // UI 更新
+            qIdEl.innerText = `Q${currentQ.id}`;
+            qTextEl.innerText = currentQ.q;
+            progressText.innerText = `${currentIndex + 1} / ${questionsData.length}`;
+            
+            const percent = Math.round(((currentIndex + 1) / questionsData.length) * 100);
+            progressPercent.innerText = `${percent}%`;
+            progressBar.style.width = `${percent}%`;
+
+            // 重置输入
+            userAnswInput.value = '';
+            userAnswInput.disabled = false;
+            userAnswInput.classList.remove('bg-green-50', 'bg-red-50', 'border-green-300', 'border-red-300', 'ring-2', 'ring-red-100', 'ring-green-100');
+            
+            // 重置按钮
+            checkBtn.innerText = "检查答案";
+            checkBtn.classList.replace('bg-slate-400', 'bg-emerald-600');
+            
+            feedbackArea.classList.add('hidden');
+            
+            // 按钮禁用状态
+            document.getElementById('prev-btn').disabled = (currentIndex === 0);
+            document.getElementById('next-btn').disabled = (currentIndex === questionsData.length - 1);
+
+            userAnswInput.focus();
+        }
+
+        function checkAnswer() {
+            if (isChecked) return;
+            
+            const currentQ = questionsData[currentIndex];
+            const userVal = userAnswInput.value.trim().toLowerCase();
+            const correctVal = currentQ.ans.toLowerCase();
+            
+            isChecked = true;
+            userAnswInput.disabled = true;
+            
+            // 处理多空格等情况
+            const sanitizedUser = userVal.replace(/\s+/g, ' ');
+            const sanitizedCorrect = correctVal.replace(/\s+/g, ' ');
+            
+            const isCorrect = (sanitizedUser === sanitizedCorrect);
+
+            if (isCorrect) {
+                userAnswInput.classList.add('bg-green-50', 'border-green-300', 'ring-2', 'ring-green-100');
+                resultStatus.innerHTML = '<span class="text-green-600">✓ 回答正确</span>';
+            } else {
+                userAnswInput.classList.add('bg-red-50', 'border-red-300', 'ring-2', 'ring-red-100');
+                resultStatus.innerHTML = '<span class="text-red-600">✕ 回答有误</span>';
+            }
+
+            correctAnswText.innerText = currentQ.ans;
+            explanationText.innerText = currentQ.explain;
+            feedbackArea.classList.remove('hidden');
+            
+            checkBtn.innerText = "查看解析中...";
+            checkBtn.classList.replace('bg-emerald-600', 'bg-slate-400');
+        }
+
+        function prevQuestion() {
+            if (currentIndex > 0) {
+                currentIndex--;
+                renderQuestion();
+            }
+        }
+
+        function nextQuestion() {
+            if (currentIndex < questionsData.length - 1) {
+                currentIndex++;
+                renderQuestion();
+            }
+        }
+
+        function jumpToQuestion() {
+            const val = parseInt(jumpInput.value);
+            if (val >= 1 && val <= 60) {
+                currentIndex = val - 1;
+                renderQuestion();
+                jumpInput.value = '';
+            }
+        }
+
+        // 快捷键支持
+        userAnswInput.onkeydown = (e) => {
+            if (e.key === 'Enter') {
+                if (!isChecked) checkAnswer();
+                else nextQuestion();
+            }
+        };
+        jumpInput.onkeydown = (e) => {
+            if (e.key === 'Enter') jumpToQuestion();
+        };
+
+        window.onload = renderQuestion;
+    </script>
+</body>
+</html>
